@@ -120,6 +120,8 @@ Agent 生成一个交互式 Dashboard 网页：
 - BGM 混音（有语音段自动压低 BGM）
 - 输出 `final.mp4` 🎬
 
+默认输出横屏 1920x1080。要发 TikTok / Reels / Shorts，见下面的[竖屏短视频](#-竖屏短视频可选)。
+
 ## 🚀 怎么用
 
 ### 快速开始
@@ -148,6 +150,23 @@ Agent 生成一个交互式 Dashboard 网页：
 
 即使不用 AI Agent，SKILL.md 本身也是一份详细的 ffmpeg + Whisper + 视觉 API 视频剪辑手册，可以手动按步骤执行。
 
+## 📱 竖屏短视频（可选）
+
+同一批素材也可以剪成 1080x1920 的短视频，直接告诉 Agent：
+
+```
+帮我把 footage/ 剪成一条30秒的竖屏短视频，马来文字幕，结尾引导去YouTube看完整版。
+```
+
+- **横屏素材** — 按主体裁成满屏，或完整画面 + 模糊背景
+- **竖屏素材** — 直接满屏使用（横屏模式下会跳过）
+- **钩子标题** — 显示在前3秒
+- **烧录字幕** — 来自语音转录，也可以换成翻译后的文字
+- **结尾引导** — 最后3秒引导去 YouTube
+- **安全区** — 所有文字避开三个平台的按钮和文案区域
+
+不提竖屏就还是原来的横屏流程。细节见 [SKILL.md](./SKILL.md) 的「竖屏模式」章节。
+
 ## 📁 项目结构
 
 ```
@@ -158,14 +177,16 @@ vlog-auto-edit/
 │
 ├── scripts/
 │   ├── gen_dashboard.py        # 📊 Dashboard 生成器
-│   └── gen_storyboard.py       # 🎬 分镜预览生成器
+│   ├── gen_storyboard.py       # 🎬 分镜预览生成器
+│   └── render_vertical.py      # 📱 竖屏短视频渲染器 (1080x1920)
 │
 ├── templates/
 │   └── edit_plan_prompt.md     # 📝 LLM 叙事编排 prompt 模板
 │
 └── examples/
     ├── clip_analysis.json      # 示例：素材分析数据
-    ├── edit_plan.json          # 示例：剪辑方案
+    ├── edit_plan.json          # 示例：剪辑方案（横屏）
+    ├── edit_plan_vertical.json # 示例：剪辑方案（竖屏，马来文字幕）
     └── project_structure.md    # 示例：项目文件结构说明
 ```
 

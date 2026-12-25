@@ -1,0 +1,62 @@
+{
+  "title": "Sejuk -20°C di bandar ais ❄️",
+  "format": "vertical",
+  "hook": "Istana ini dibina daripada ais sebenar!",
+  "cta": "Tonton video penuh di YouTube",
+  "structure": [
+    {
+      "section": "钩子 — 冰雕城堡",
+      "description": "最震撼的画面放在第一秒",
+      "clips": [
+        {
+          "file": "clip_003.mp4",
+          "start": 3.4,
+          "end": 7.4,
+          "note": "冰雕城堡全景，主体居中",
+          "subtitle": "哇你看这个冰雕太漂亮了吧",
+          "reframe": "crop",
+          "focus_x": 0.5,
+          "captions": [
+            {"start": 3.5, "end": 7.2, "text": "Wah, cantiknya ukiran ais ni!"}
+          ]
+        }
+      ]
+    },
+    {
+      "section": "体验 — 零下二十度",
+      "description": "竖屏自拍，直接满屏使用",
+      "clips": [
+        {
+          "file": "clip_004.mp4",
+          "start": 0.7,
+          "end": 5.7,
+          "note": "竖屏自拍，雪景街道",
+          "subtitle": "今天零下二十度，但是一点都不觉得冷",
+          "reframe": "crop",
+          "captions": [
+            {"start": 0.8, "end": 5.5, "text": "Hari ni tolak dua puluh darjah, tapi langsung tak rasa sejuk"}
+          ]
+        }
+      ]
+    },
+    {
+      "section": "收尾 — 火车站",
+      "description": "横向建筑用模糊背景保留完整画面，最后3秒引导去YouTube",
+      "clips": [
+        {
+          "file": "clip_001.mp4",
+          "start": 4.9,
+          "end": 8.7,
+          "note": "火车站建筑正面，左右都重要",
+          "subtitle": "你看这个火车站多好看",
+          "reframe": "blur",
+          "captions": [
+            {"start": 5.0, "end": 8.5, "text": "Tengok stesen kereta api ni, cantik kan?"}
+          ]
+        }
+      ]
+    }
+  ],
+  "bgm_suggestion": "genre: cinematic pop; mood: wonder, energetic; instruments: piano, celesta, light percussion; tempo: moderate; bpm: 105-115",
+  "editing_notes": "竖屏成品约13秒。clip_004为竖屏素材，在竖屏模式里直接使用。"
+}

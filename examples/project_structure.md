@@ -48,6 +48,10 @@ my-vlog-project/
 │   │   ├── final_sec_01.mp4
 │   │   └── ...
 │   │
+│   ├── vertical/                   # 📱 竖屏模式中间文件 (可选)
+│   │   ├── seg_001.mkv             #   重新构图后的片段
+│   │   └── text/                   #   钩子/字幕/结尾引导PNG
+│   │
 │   ├── bgm/                       # 🎵 BGM文件
 │   │   └── bgm.mp3
 │   │
