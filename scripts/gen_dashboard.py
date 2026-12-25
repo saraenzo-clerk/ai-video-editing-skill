@@ -391,6 +391,11 @@ h2 span { font-size: 13px; font-weight: 400; color: #64748b; margin-left: 8px; }
 }
 """
 
+    # 竖屏成品按9:16显示，否则钩子和字幕会被裁掉
+    if plan.get("format") == "vertical":
+        css = css.replace(".qc-thumb { width: 100%; aspect-ratio: 16/9;",
+                          ".qc-thumb { width: 100%; aspect-ratio: 9/16;")
+
     # ── HTML 模板 ──
     page = f"""<!DOCTYPE html>
 <html lang="zh-CN">

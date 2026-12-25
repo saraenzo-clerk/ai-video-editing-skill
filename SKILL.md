@@ -1,7 +1,7 @@
 ---
 name: vlog-auto-edit
-description: AI Agent自动剪辑旅行Vlog的完整工作流。从原始素材到成品视频，系统级只需ffmpeg，其余在Python venv内完成。by nyx研究所 (GitHub @znyupup · B站/小红书 @nyx研究所)
-version: 1.1.0
+description: AI Agent自动剪辑旅行Vlog的完整工作流。从原始素材到成品视频，系统级只需ffmpeg，其余在Python venv内完成。默认横屏，可选竖屏短视频(TikTok/Reels/Shorts)。by nyx研究所 (GitHub @znyupup · B站/小红书 @nyx研究所)
+version: 1.2.0
 tags: [video-editing, vlog, ffmpeg, whisper, funasr, automation]
 author: nyx研究所 (https://github.com/znyupup)
 status: stable
@@ -18,6 +18,7 @@ status: stable
 
 - 用户有一批旅行/日常视频素材，想自动剪成vlog
 - 用户说"帮我剪个视频"、"自动剪辑"、"vlog剪辑"
+- 用户要竖屏短视频（TikTok / Reels / YouTube Shorts）→ 用[竖屏模式](#竖屏模式916可选)
 
 ## 前置要求
 
@@ -653,7 +654,7 @@ ffmpeg -i input.mp4 -filter:v "setpts=0.5*PTS" -filter:a "atempo=2.0" out.mp4
 - 每个主要段落选1个精彩画面
 - 每个镜头0.5-1秒，快切节奏
 - 总共6-10个镜头，总时长5-8秒
-- 排除竖屏素材
+- 排除竖屏素材（竖屏模式除外）
 - 不加音频（-an），最终由BGM覆盖
 
 ```python
@@ -785,6 +786,112 @@ ffmpeg -y -i video_no_bgm.mp4 -i bgm.m4a \
 ffmpeg -i input.mp4 -filter:v "setpts=0.5*PTS" -filter:a "atempo=2.0" out.mp4
 ```
 
+## 竖屏模式（9:16，可选）
+
+目标：输出 1080x1920 短视频，用于 TikTok、Reels、YouTube Shorts。
+
+**默认仍是横屏。** 只有用户提到"竖屏"、"Shorts"、"Reels"、"TikTok"、"短视频"时才用这一节。阶段1-4.5照常执行，差别只有下面这些：
+
+| | 横屏（默认） | 竖屏 |
+|---|---|---|
+| 尺寸 | 1920x1080 | 1080x1920 |
+| 成片时长 | 几分钟到十几分钟 | 建议20-60秒，YouTube Shorts 上限3分钟 |
+| 竖屏素材 | 建议去掉 | 直接满屏使用，优先选 |
+| 横屏素材 | 直接使用 | 重新构图（裁切或模糊背景） |
+| 开头 | 高光蒙太奇 | 第一秒就是最强画面 + 钩子标题 |
+| 字幕 | 不烧录 | 烧录到画面 |
+| 段落标题 | 叠加 | 不加，画面留给钩子和字幕 |
+| 结尾 | 情感升华 | 最后3秒引导去 YouTube 看完整版 |
+| 渲染 | 阶段5的ffmpeg命令 | `scripts/render_vertical.py` |
+
+### 1. 素材盘点时识别竖屏
+
+手机竖拍的视频常存成 `1920x1080` 像素 + 旋转标记，只看宽高会误判成横屏：
+
+```bash
+ffprobe -v error -select_streams v:0 \
+  -show_entries stream=width,height:stream_side_data=rotation -of json footage/INPUT.MOV
+# rotation 为 90 或 -90 → 宽高对调，实际是竖屏
+```
+
+ffmpeg 解码时会自动转正，不需要手动 transpose。
+
+### 2. 编排：edit_plan.json 增加的字段
+
+用 `templates/edit_plan_prompt.md` 末尾的「竖屏模式」附加要求，完整示例见 `examples/edit_plan_vertical.json`。
+
+| 字段 | 位置 | 说明 |
+|------|------|------|
+| `format` | 顶层 | 固定为 `"vertical"` |
+| `hook` | 顶层 | 钩子标题，显示在前3秒，建议不超过8个词（中文15字内） |
+| `cta` | 顶层 | 结尾引导，显示在最后3秒，如 `Tonton video penuh di YouTube` |
+| `reframe` | clip | 横屏素材的构图方式：`crop`（默认）或 `blur` |
+| `focus_x` | clip | `crop` 时主体的水平位置，0=最左，0.5=居中，1=最右 |
+| `captions` | clip | 可选，翻译或校对后的字幕 `[{start, end, text}]`，时间与素材原始时间一致 |
+
+**构图怎么选：**
+- 单个人物、单个主体 → `crop`，按视觉分析里主体的位置填 `focus_x`
+- 左右都重要（大全景、多人、录屏、画面里有文字）→ `blur`，完整画面居中，上下是模糊背景
+- `crop` 只保留横屏画面约32%的宽度，主体会左右移动时改用 `blur`
+
+### 3. 字幕
+
+- 默认使用阶段3的转录，字幕语言 = 说话的语言
+- 马来语素材：whisper 用 `language='ms'`；FunASR 的 paraformer-zh 只适合中文，不要用
+- 要翻译（如中文语音配马来文字幕），或者 whisper 有错字时，把正确文字写进 clip 的 `captions`，它会替代该片段的转录
+- 长句自动拆成每页最多2行，时间按字数比例分配
+
+### 4. 文字安全区
+
+三个 App 的按钮和文案会盖住画面边缘。脚本把所有文字限制在三个平台通用的区域内：
+
+```
+1080x1920
+├── 上 290px   留给顶栏
+├── 下 480px   留给账号名、文案、音乐栏
+└── 左右各 140px   右侧是点赞/评论/分享按钮，左边对称留空让文字居中
+
+钩子和结尾引导：从 y=290 往下排
+字幕：底边在 y=1440，往上排
+```
+
+这是保守的经验值，不是平台官方规格，各 App 界面会变。发布前在 App 的预览页再看一眼。
+
+### 5. 渲染
+
+```bash
+python3 scripts/render_vertical.py \
+  --analysis clip_analysis.json \
+  --plan edit_plan_fixed.json \
+  --footage footage/ \
+  --out output/
+# → output/video_no_bgm.mp4
+```
+
+脚本会裁剪、拼接、烧录文字、统一响度（-14 LUFS），然后自检尺寸、帧率、音轨和音画时长差，不通过会报错退出。文字用 Pillow 生成 PNG 再 overlay，不依赖 drawtext 或 libass。
+
+**YouTube Shorts 单独出一版：** 观众已经在 YouTube 上，"去 YouTube 看"不合适。换一句引导，并在 YouTube Studio 里给这条 Shorts 设置「相关视频」指向完整版：
+
+```bash
+python3 scripts/render_vertical.py ... --cta "Tekan video berkaitan untuk versi penuh" --name final_shorts.mp4
+```
+
+**加BGM：** 用阶段5的混音命令，但 amix 要加 `normalize=0`，否则人声会被压低一半：
+
+```bash
+ffmpeg -y -i output/video_no_bgm.mp4 -i bgm.m4a \
+  -filter_complex "[1:a]volume=0.12[bgm];[0:a][bgm]amix=inputs=2:duration=first:normalize=0[aout]" \
+  -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 192k -ar 48000 \
+  -movflags +faststart output/final.mp4
+```
+
+**⚠ 超过1分钟的 Shorts 不要用有版权的音乐** — 有版权声明的会被 YouTube 全球屏蔽。
+
+### 6. 检查
+
+- Dashboard 抽帧要更密：`gen_dashboard.py ... --video output/final.mp4 --qc-interval 3`
+- 看钩子是否在前3秒完整显示，字幕有没有挡住脸，`crop` 有没有切掉主体
+
 ## Pitfalls
 
 1. **剪映不可用** — v10.4+ 对 draft_info.json 加密，不要浪费时间
@@ -797,7 +904,7 @@ ffmpeg -i input.mp4 -filter:v "setpts=0.5*PTS" -filter:a "atempo=2.0" out.mp4
 8. **预处理是建议不是硬裁剪** — LLM保留覆盖权，某些口令可能有叙事价值
 9. **语音截断必须自动校验** — LLM输出的plan可能在语音中间切断
 10. **Whisper幻觉** — 纯音乐/环境音段落whisper会编造文字，需用音量阈值(-40dB)过滤
-11. **竖屏混横屏** — 素材分析阶段就要检测，竖屏(9:16)混在横屏里很突兀，建议去掉
+11. **竖屏混横屏** — 素材分析阶段就要检测，竖屏(9:16)混在横屏里很突兀，建议去掉（竖屏模式相反，竖屏素材优先用）
 12. **overlay不要加shortest=1** — PNG只有1帧，shortest=1会让视频流截断
 13. **标题卡风格** — 白字+柔和阴影叠在视频画面上，**不要黑底标题卡**
 14. **ffmpeg drawtext不可用** — macOS Homebrew ffmpeg默认没编译freetype，用Pillow生成PNG overlay代替
@@ -945,6 +1052,7 @@ my-vlog-project/
 - [ ] **成品音频完整（不被-shortest截断）**
 - [ ] **拖到视频后半段检查音画同步**
 - [ ] 成品视频质量人工确认
+- [ ] 竖屏模式：1080x1920，钩子/字幕/结尾引导都在安全区内
 
 ---
 
